@@ -1,6 +1,6 @@
--include .env
+-include ../.env
 
-.PHONY: remove install deploy-anchor-registry deploy-anchor-registry-sepolia
+.PHONY: remove install test build deploy-anchor-registry deploy-anchor-registry-sepolia
 
 DEFAULT_ANVIL_KEY := 0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d
 ACCOUNT ?= devAccount
@@ -11,6 +11,12 @@ remove :; rm -rf .gitmodules && rm -rf .git/modules/* && rm -rf lib && touch .gi
 
 # Install modules
 install :; forge install foundry-rs/forge-std
+
+# Run the contract test suite
+test :; forge test -vvv
+
+# Build the contracts
+build :; forge build
 
 # Local deployment-anvil
 deploy-anchor-registry:

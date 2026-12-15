@@ -27,9 +27,7 @@ cache/
 **/cache/
 broadcast/
 **/broadcast/
-# Uncomment below if you don't vendor Foundry libs in git
-# lib/
-# **/lib/
+
 
 # OS & Editor files
 .DS_Store

@@ -1,66 +1,141 @@
-## Foundry
+# Hash-Cred Chain
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+Foundry workspace for the on-chain portion of Hash-Cred. It publishes credential batch Merkle roots and records credential revocations.
 
-Foundry consists of:
+## Contract
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+`src/AnchorRegistry.sol` defines `AnchorRegistry`:
 
-## Documentation
+- The deployer becomes the initial admin and authorized issuer.
+- The admin can transfer admin rights and grant or revoke issuer authorization.
+- Authorized issuers publish unique, nonzero Merkle roots with a batch identifier.
+- Authorized issuers revoke credential hashes permanently.
+- Public views expose root metadata, root anchoring status, and revocation status.
+- Events provide an audit trail for admin changes, issuer changes, root publication, and revocation.
 
-https://book.getfoundry.sh/
+The deployer remains authorized after an admin transfer; authorization is managed independently.
 
-## Usage
+## Project Files
 
-### Build
+- `script/DeployAnchorRegistry.s.sol` deploys `AnchorRegistry` with the active Foundry broadcaster.
+- `foundry.toml` defines source/output/library paths plus named Sepolia RPC and Etherscan configuration.
+- `Makefile` provides local and Sepolia deployment shortcuts.
+- `test/AnchorRegistry.t.sol` covers authorization, publication, revocation, and deployment behavior.
 
-```shell
-$ forge build
+## Setup
+
+Install Foundry, then install the test dependency:
+
+```bash
+forge install foundry-rs/forge-std
 ```
 
-### Test
+The equivalent Make target is:
 
-```shell
-$ forge test
+```bash
+make install
 ```
 
-### Format
+Create the repository-root `.env` for Sepolia operations:
 
-```shell
-$ forge fmt
+```dotenv
+SEPOLIA_RPC_URL=
+ETHERSCAN_API_KEY=
+ACCOUNT=
+SEPOLIA_SENDER=
 ```
 
-### Gas Snapshots
+Do not commit `.env` or private keys. The Makefile loads the root file automatically.
 
-```shell
-$ forge snapshot
+## Keystore and RPC
+
+Create a local encrypted Foundry keystore:
+
+```bash
+cast wallet import devAccount --interactive
 ```
 
-### Anvil
+The command prompts for the private key and an encryption password. Use the account name in `ACCOUNT`; `SEPOLIA_SENDER` must be its corresponding address.
 
-```shell
-$ anvil
+For local development, Anvil provides a known development account. The Makefile uses its standard private key only for the local deployment target. Never reuse a development key for real funds.
+
+## Build and Test
+
+```bash
+forge fmt
+forge build
+forge test
+forge test -vvv
 ```
 
-### Deploy
+The test suite uses Foundry cheatcodes and does not require a live network.
 
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
+## Local Deployment
+
+Start Anvil in one terminal:
+
+```bash
+anvil
 ```
 
-### Cast
+In another terminal, deploy:
 
-```shell
-$ cast <subcommand>
+```bash
+make deploy-anchor-registry
 ```
 
-### Help
+This mines one block, deploys with the Anvil development account, broadcasts the transaction, and prints the deployed address.
 
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
+## Sepolia Deployment
+
+Confirm the keystore, RPC endpoint, sender address, and Etherscan key, then run:
+
+```bash
+make deploy-anchor-registry-sepolia
 ```
+
+The target uses `--account`, `--sender`, `--broadcast`, and `--verify`. You can override defaults per invocation:
+
+```bash
+make deploy-anchor-registry-sepolia ACCOUNT=issuer-key SEPOLIA_SENDER=0x...
+```
+
+## Contract Interaction with Cast
+
+Use the deployed address in these examples:
+
+```bash
+export REGISTRY=0x...
+
+# Read root and revocation state
+cast call "$REGISTRY" "isRootAnchored(bytes32)(bool)" 0x...
+cast call "$REGISTRY" "isCredentialRevoked(bytes32)(bool)" 0x...
+
+# Publish a root from an authorized issuer
+cast send "$REGISTRY" \
+  "publishRoot(bytes32,string)" \
+  0x... \
+  "batch-2026-01" \
+  --rpc-url http://127.0.0.1:8545 \
+  --account devAccount
+
+# Revoke a credential hash
+cast send "$REGISTRY" \
+  "revokeCredential(bytes32)" \
+  0x... \
+  --rpc-url http://127.0.0.1:8545 \
+  --account devAccount
+```
+
+For Sepolia, replace the RPC URL with `--rpc-url sepolia` and use the configured keystore account.
+
+## Make Targets
+
+| Target | Purpose |
+| --- | --- |
+| `make install` | Install `forge-std` |
+| `make test` | Run the Foundry test suite |
+| `make build` | Compile the contracts |
+| `make deploy-anchor-registry` | Deploy to local Anvil |
+| `make deploy-anchor-registry-sepolia` | Deploy and verify on Sepolia |
+| `make remove` | Destructive legacy cleanup that removes git submodules and commits the result; do not use on an active worktree |
