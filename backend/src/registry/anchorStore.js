@@ -20,24 +20,40 @@ function toBytes32(hexOrBytes32) {
 
 export class AnchorStore {
   constructor({
-    rpcUrl = process.env.RPC_URL ?? "http://127.0.0.1:8545",
+    rpcUrl = process.env.RPC_URL,
     contractAddress = process.env.ANCHOR_REGISTRY_ADDRESS,
     signerPrivateKey = process.env.ISSUER_PRIVATE_KEY,
+    signerAddress = null,
+    contractAbi = ANCHOR_REGISTRY_ABI,
+    provider = null,
+    signer = null,
+    contract = null,
   } = {}) {
-    if (!contractAddress) {
-      throw new Error("ANCHOR_REGISTRY_ADDRESS is required for on-chain AnchorStore");
+    const missing = [];
+    if (!rpcUrl) missing.push("RPC_URL");
+    if (!contractAddress) missing.push("ANCHOR_REGISTRY_ADDRESS");
+    if (missing.length) throw new Error(`Missing blockchain configuration: ${missing.join(", ")}`);
+    try {
+      const parsedRpcUrl = new URL(rpcUrl);
+      if (!["http:", "https:"].includes(parsedRpcUrl.protocol)) throw new Error("Unsupported protocol");
+    } catch {
+      throw new Error("RPC_URL must be an absolute HTTP(S) URL");
     }
-    if (!signerPrivateKey) {
-      throw new Error("ISSUER_PRIVATE_KEY is required for on-chain AnchorStore");
-    }
+    if (!ethers.isAddress(contractAddress)) throw new Error("ANCHOR_REGISTRY_ADDRESS must be a valid EVM address");
 
-    this.provider = new ethers.JsonRpcProvider(rpcUrl);
-    this.signer = new ethers.Wallet(signerPrivateKey, this.provider);
-    this.contract = new ethers.Contract(contractAddress, ANCHOR_REGISTRY_ABI, this.signer);
+    try {
+      this.provider = provider ?? new ethers.JsonRpcProvider(rpcUrl);
+      this.signer = signer ?? (signerPrivateKey ? new ethers.Wallet(signerPrivateKey, this.provider) : null);
+    } catch {
+      throw new Error("ISSUER_PRIVATE_KEY must be a valid EVM private key");
+    }
+    this.contract = contract ?? new ethers.Contract(contractAddress, contractAbi, this.signer ?? this.provider);
+    this.signerAddress = signerAddress ?? this.signer?.address ?? null;
 
     // Off-chain metadata & Ed25519 issuer public keys
     this.issuers = new Map(); // issuerId -> publicKeyPem
     this.batchMetadata = new Map(); // merkleRootHex -> { batchId, issuerId, rootAttestation, rootSignature, issuedAt, txHash }
+    this.lastTransaction = null;
   }
 
   registerIssuer(issuerId, publicKeyPem) {
@@ -49,20 +65,23 @@ export class AnchorStore {
   }
 
   async publishBatch({ batchId, issuerId, rootAttestation, rootSignature, issuedAt }) {
+    if (!this.signer) throw new Error("ISSUER_PRIVATE_KEY is required for transaction submission");
     const rootBytes32 = toBytes32(rootAttestation.merkleRoot);
     const tx = await this.contract.publishRoot(rootBytes32, batchId);
     const receipt = await tx.wait();
 
+    if (receipt.status !== 1) throw new Error("Anchor transaction was not successful");
+    const evidence = { txHash: receipt.hash ?? tx.hash, blockNumber: receipt.blockNumber, status: receipt.status };
+    this.lastTransaction = evidence;
     this.batchMetadata.set(rootAttestation.merkleRoot, {
       batchId,
       issuerId,
       rootAttestation,
       rootSignature,
       issuedAt,
-      txHash: receipt.hash,
+      ...evidence,
     });
-
-    return receipt.hash;
+    return evidence.txHash;
   }
 
   async getBatch(merkleRoot) {
@@ -84,14 +103,19 @@ export class AnchorStore {
       },
       rootSignature: cached?.rootSignature ?? null,
       txHash: cached?.txHash ?? null,
+      blockNumber: cached?.blockNumber ?? null,
+      transactionStatus: cached?.status ?? null,
     };
   }
 
   async revokeCredential(credentialHash) {
+    if (!this.signer) throw new Error("ISSUER_PRIVATE_KEY is required for transaction submission");
     const hashBytes32 = toBytes32(credentialHash);
     const tx = await this.contract.revokeCredential(hashBytes32);
     const receipt = await tx.wait();
-    return receipt.hash;
+    if (receipt.status !== 1) throw new Error("Revocation transaction was not successful");
+    this.lastTransaction = { txHash: receipt.hash ?? tx.hash, blockNumber: receipt.blockNumber, status: receipt.status };
+    return this.lastTransaction.txHash;
   }
 
   async isRevoked(credentialHash) {

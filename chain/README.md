@@ -19,7 +19,7 @@ The deployer remains authorized after an admin transfer; authorization is manage
 
 - `script/DeployAnchorRegistry.s.sol` deploys `AnchorRegistry` with the active Foundry broadcaster.
 - `foundry.toml` defines source/output/library paths plus named Sepolia RPC and Etherscan configuration.
-- `Makefile` provides local and Sepolia deployment shortcuts.
+- `Makefile` provides validated local discovery/deployment and explicit Sepolia deployment shortcuts.
 - `test/AnchorRegistry.t.sol` covers authorization, publication, revocation, and deployment behavior.
 
 ## Setup
@@ -57,7 +57,7 @@ cast wallet import devAccount --interactive
 
 The command prompts for the private key and an encryption password. Use the account name in `ACCOUNT`; `SEPOLIA_SENDER` must be its corresponding address.
 
-For local development, Anvil provides a known development account. The Makefile uses its standard private key only for the local deployment target. Never reuse a development key for real funds.
+For local development, the root `make dev` workflow uses Anvil's unlocked development account through JSON-RPC; it does not put an Anvil private key in source or `.env`. Never use an Anvil account on a public network.
 
 ## Build and Test
 
@@ -72,19 +72,21 @@ The test suite uses Foundry cheatcodes and does not require a live network.
 
 ## Local Deployment
 
-Start Anvil in one terminal:
+From the repository root, start the complete local stack:
 
 ```bash
-anvil
+make dev
 ```
 
-In another terminal, deploy:
+The orchestrator compiles the contract, revalidates the chain-specific manifest and Foundry broadcast receipts, and only deploys if no compatible deployment is present. It records the deployment in `chain/deployments/<chainId>.json` and appends registration actions to `audit.jsonl`. It rejects non-loopback RPC endpoints for automatic deployment.
+
+To run only local chain discovery/deployment:
 
 ```bash
-make deploy-anchor-registry
+make deploy-local
 ```
 
-This mines one block, deploys with the Anvil development account, broadcasts the transaction, and prints the deployed address.
+The local deployment target reuses a validated contract and keeps a newly started Anvil process alive until Ctrl+C. `make -C chain deploy-anchor-registry` is an equivalent target.
 
 ## Sepolia Deployment
 
@@ -94,7 +96,7 @@ Confirm the keystore, RPC endpoint, sender address, and Etherscan key, then run:
 make deploy-anchor-registry-sepolia
 ```
 
-The target uses `--account`, `--sender`, `--broadcast`, and `--verify`. You can override defaults per invocation:
+The target uses `--account`, `--sender`, `--broadcast`, and `--verify`; after a successful broadcast it validates the transaction receipt and writes the per-chain deployment manifest. Public deployment is never invoked by `make dev`. You can override defaults per invocation:
 
 ```bash
 make deploy-anchor-registry-sepolia ACCOUNT=issuer-key SEPOLIA_SENDER=0x...
@@ -136,6 +138,6 @@ For Sepolia, replace the RPC URL with `--rpc-url sepolia` and use the configured
 | `make install` | Install `forge-std` |
 | `make test` | Run the Foundry test suite |
 | `make build` | Compile the contracts |
-| `make deploy-anchor-registry` | Deploy to local Anvil |
+| `make deploy-anchor-registry` | Discover/reuse or deploy on local Anvil |
 | `make deploy-anchor-registry-sepolia` | Deploy and verify on Sepolia |
 | `make remove` | Destructive legacy cleanup that removes git submodules and commits the result; do not use on an active worktree |

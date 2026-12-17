@@ -12,7 +12,7 @@ npm run dev
 
 Vite serves the application at the local URL printed in the terminal, normally `http://localhost:5173`.
 
-The backend must be running at `http://localhost:4000`. The current UI defines this endpoint directly in `src/App.jsx`; it does not read a Vite environment variable.
+The backend must be running at `http://localhost:4000`. The UI uses `VITE_API_BASE_URL` when provided and otherwise defaults to that URL.
 
 ## Commands
 
@@ -25,13 +25,15 @@ The backend must be running at `http://localhost:4000`. The current UI defines t
 
 ## Environment Variables
 
-No frontend environment variables are currently required. `src/App.jsx` uses:
+The frontend supports:
 
 ```text
-http://localhost:4000
+VITE_API_BASE_URL=http://localhost:4000
 ```
 
-To use another backend URL, update the `API_BASE` constant in `src/App.jsx` and rebuild. If Vite environment configuration is introduced later, expose it with a `VITE_` prefix and keep secrets out of frontend code.
+`VITE_API_BASE_URL` is optional. It is a public browser configuration value; never place credentials or secrets in it.
+
+The infrastructure panel polls `/api/health` and provides a manual discovery refresh. It shows the active network and chain ID, RPC, deployment discovery and validation, issuer authorization, transaction readiness, registry address and recorded deployment evidence. It never receives the backend EVM private key.
 
 ## Holder and Verifier Flows
 

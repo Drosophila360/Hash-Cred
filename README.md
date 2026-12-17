@@ -37,10 +37,9 @@ Hash-Cred/
 
 ## Quickstart
 
-Copy the shared configuration template and set the required contract address and issuer key:
+Install dependencies:
 
 ```bash
-cp .env.example .env
 make install
 ```
 
@@ -50,7 +49,9 @@ Run the local stack:
 make dev
 ```
 
-This starts Anvil, the backend on port `4000`, and the frontend on Vite's local port. The backend requires a deployed and authorized `AnchorRegistry`; deploy it using the instructions in [chain/README.md](./chain/README.md).
+This starts local Anvil when needed, discovers or deploys and validates `AnchorRegistry`, writes a per-chain manifest, then starts the backend and frontend. No contract address needs to be copied into `.env`. Local auto-deployment is loopback-only; public deployments remain an explicit operator action.
+
+The detailed commands are `make backend`, `make frontend`, `make chain`, `make deploy-local`, and `make deploy-sepolia`.
 
 Run the common checks:
 

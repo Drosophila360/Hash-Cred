@@ -2,7 +2,6 @@
 
 .PHONY: remove install test build deploy-anchor-registry deploy-anchor-registry-sepolia
 
-DEFAULT_ANVIL_KEY := 0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d
 ACCOUNT ?= devAccount
 SEPOLIA_SENDER ?= 0x802602c50f220BAc74354ee3Cf9A1e1C94c91803
 
@@ -18,14 +17,9 @@ test :; forge test -vvv
 # Build the contracts
 build :; forge build
 
-# Local deployment-anvil
+# Local discovery and deployment. Reuses a validated deployment and keeps a node it starts alive.
 deploy-anchor-registry:
-	@cast rpc anvil_mine 0x1 --rpc-url http://localhost:8545 >/dev/null
-	@forge script script/DeployAnchorRegistry.s.sol:DeployAnchorRegistry \
-	--rpc-url http://localhost:8545 \
-	--private-key $(DEFAULT_ANVIL_KEY) \
-	--broadcast \
-	-vvvv
+	cd .. && HASHCRED_AUTO_DEPLOY_LOCAL=true node backend/scripts/dev.mjs --infra-only
 
 # Deploy to Sepolia testnet
 deploy-anchor-registry-sepolia:
@@ -37,3 +31,4 @@ deploy-anchor-registry-sepolia:
 	--verify \
 	--etherscan-api-key sepolia \
 	-vvvv
+	@cd .. && HASHCRED_REGISTER_NETWORK_NAME=sepolia node --env-file=.env backend/scripts/register-broadcast.mjs

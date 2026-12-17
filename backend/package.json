@@ -4,9 +4,12 @@
   "description": "",
   "main": "src/server.js",
   "scripts": {
-    "start": "node --env-file=../.env src/server.js",
-    "dev": "node --env-file=../.env --watch src/server.js",
-    "test": "node test-crypto.js"
+    "start": "node scripts/backend-dev.mjs",
+    "dev": "node --watch scripts/backend-dev.mjs",
+    "test": "node test-crypto.js && node test-anchor-store.js && node test-deployment-registry.js && node test-api.js",
+    "test:crypto": "node test-crypto.js",
+    "test:api": "node test-api.js",
+    "test:integration": "node test-blockchain-e2e.js"
   },
   "keywords": [],
   "type": "module",

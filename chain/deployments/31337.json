@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "contractName": "AnchorRegistry",
+  "contractVersion": "1.0.0",
+  "contractAddress": "0x8464135c8f25da09e49bc8782676a84730c318bc",
+  "chainId": 31337,
+  "networkName": "anvil-local",
+  "deploymentTransactionHash": "0x36870b5159323451d19076fa05d14418b84b82c240e12159116dd5f30b3d34b4",
+  "deploymentBlockNumber": 1,
+  "deployerAddress": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "artifactReference": "chain/out/AnchorRegistry.sol/AnchorRegistry.json",
+  "artifactSha256": "0d5e266ae1501da5b81a9c5418eccd8600084602fb0ff7ee26d2ed85945a6864",
+  "interfaceVersion": "hashcred-anchor-registry-v1",
+  "deployedAt": "2026-12-17T13:52:54.000Z",
+  "sourceCommit": "local-worktree",
+  "buildIdentifier": "0d5e266ae1501da5",
+  "validation": {
+    "status": "VALID",
+    "checkedAt": "2026-12-17T13:52:54.904Z",
+    "chainId": 31337,
+    "bytecodePresent": true,
+    "interfaceVersion": "hashcred-anchor-registry-v1"
+  },
+  "selection": {
+    "source": "deployment manifest",
+    "reason": "only validated deployment candidate from deployment manifest"
+  }
+}
